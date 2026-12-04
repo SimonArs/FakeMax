@@ -56,7 +56,6 @@ class Project extends lime.tools.HXProject
 		addHaxelib('openfl');
 
 		this.sources = ['source'];
-		this.templatePaths.push('tempos');
 
 		this.libraries.push(new lime.tools.Library('', 'ass', null, true, true, false, ''));
 		addAsketPath('ass', 'ass', 'ass', ['*'], null, true);
@@ -131,6 +130,8 @@ class Project extends lime.tools.HXProject
 				this.config.set('ios.deployment', '12.0');
 
 			case LINUX:
+				this.templatePaths.push('tempos');
+
 				addHaxelib('hxgamemode');
 				addAsket('gamemode.ini');
 
