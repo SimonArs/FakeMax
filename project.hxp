@@ -63,7 +63,7 @@ class Project extends lime.tools.HXProject
 
 		switch(this.target) {
 			case ANDROID:
-				adaptiveIcon = new lime.tools.AdaptiveIcon('ico/android/', true);
+				// adaptiveIcon = new lime.tools.AdaptiveIcon('ico/android/', true);
 
 				if(isFinal && !isDisplay) {
 					final keystoreDir:String = Path.join([Sys.getCwd(), 'keystore']);
@@ -145,6 +145,8 @@ class Project extends lime.tools.HXProject
 				this.window.allowHighDPI = false;
 
 				this.config.set('mac.category_type', 'public.app-category.music-games');
+
+			default:
 		}
 
 		if(this.defines.exists('cpp')) {
