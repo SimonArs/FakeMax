@@ -78,7 +78,7 @@ jobs:
                   haxelib install hxcpp --skip-dependencies
                   cd "$(haxelib libpath hxcpp)"
 
-            - name: Build hxcpp tools & setup Lime
+            - name: Build hxcpp tools & setup lime
               run: |
                   cd "$(haxelib libpath hxcpp)tools/hxcpp"
                   haxe compile.hxml
@@ -89,10 +89,10 @@ jobs:
               run: |
                   echo "=== Haxe ==="
                   haxe --version
-
+                  echo ""
                   echo "=== Haxelib ==="
                   haxelib list
-
+                  echo ""
                   echo "=== Xcode ==="
                   xcodebuild -version
 

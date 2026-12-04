@@ -128,7 +128,7 @@ class Project extends lime.tools.HXProject
 				// this.config.set('ios.team-id', 'W88UPTUJPT');
 				this.config.set('ios.non-exempt-encryption', 'false');
 				this.config.set('ios.category_type', 'public.app-category.music-games');
-				this.config.set('ios.deployment', '10.0');
+				this.config.set('ios.deployment', '12.0');
 
 			case LINUX:
 				addHaxelib('hxgamemode');
