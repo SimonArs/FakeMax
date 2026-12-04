@@ -1,0 +1,255 @@
+name: iOS ARMv7
+
+on:
+    workflow_dispatch:
+    push:
+        branches:
+            - main
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: [self-hosted, macOS, ARMv7-iOS]
+
+        steps:
+            - name: Checkout project
+              uses: actions/checkout@v4
+              with:
+                  submodules: recursive
+
+            - name: Check build environment
+              shell: bash
+              run: |
+                  set -e
+
+                  echo "=== macOS ==="
+                  sw_vers
+
+                  echo ""
+                  echo "=== Host architecture ==="
+                  uname -m
+
+                  echo ""
+                  echo "=== Xcode ==="
+                  xcodebuild -version
+
+                  echo ""
+                  echo "=== Available SDKs ==="
+                  xcodebuild -showsdks
+
+                  echo ""
+                  echo "=== Available Xcode ==="
+                  xcode-select -p
+
+            - name: Setup Haxe
+              uses: krdlab/setup-haxe@v1
+              continue-on-error: true
+              with:
+                  haxe-version: 4.3.7
+
+            - name: Fix Neko / Haxe paths
+              shell: bash
+              run: |
+                  set -e
+
+                  NEKO_LIB="$(find "$RUNNER_TOOL_CACHE/neko" \
+                    -name 'libneko.2.dylib' \
+                    -print -quit 2>/dev/null || true)"
+
+                  HAXE_DIR="$RUNNER_TOOL_CACHE/haxe/4.3.7/x64"
+
+                  if [ -z "$NEKO_LIB" ]; then
+                    echo "Neko library not found!"
+                    find "$RUNNER_TOOL_CACHE" \
+                      -maxdepth 5 \
+                      -iname '*neko*' || true
+                    exit 1
+                  fi
+
+                  if [ ! -x "$HAXE_DIR/haxe" ]; then
+                    echo "Haxe not found in $HAXE_DIR!"
+                    ls -la "$RUNNER_TOOL_CACHE/haxe" || true
+                    exit 1
+                  fi
+
+                  echo "Neko library: $NEKO_LIB"
+                  echo "Haxe dir: $HAXE_DIR"
+
+                  sudo mkdir -p /usr/local/lib
+                  sudo ln -sf "$NEKO_LIB" \
+                    /usr/local/lib/libneko.2.dylib
+
+                  echo "$HAXE_DIR" >> "$GITHUB_PATH"
+                  echo "$(dirname "$NEKO_LIB")" >> "$GITHUB_PATH"
+
+                  echo "HAXE_STD_PATH=$HAXE_DIR/std" \
+                    >> "$GITHUB_ENV"
+
+            - name: Setup Haxelib
+              shell: bash
+              run: |
+                  set -e
+
+                  mkdir -p ~/haxelib
+                  haxelib setup ~/haxelib
+
+                  haxelib version
+                  haxe --version
+                  neko -version
+
+            - name: Install dependencies
+              shell: bash
+              run: |
+                  set -e
+
+                  haxelib install hxp --skip-dependencies
+                  haxelib install format --skip-dependencies
+
+                  haxelib install lime --skip-dependencies
+                  cd "$(haxelib libpath lime)"
+
+                  haxelib install openfl --skip-dependencies
+                  cd "$(haxelib libpath openfl)"
+
+                  haxelib install hxcpp --skip-dependencies
+                  cd "$(haxelib libpath hxcpp)"
+
+            - name: Build hxcpp tools & setup Lime
+              shell: bash
+              run: |
+                  set -e
+
+                  cd "$(haxelib libpath hxcpp)tools/hxcpp"
+                  haxe compile.hxml
+
+                  haxelib run lime setup -y
+
+            - name: Build environment
+              shell: bash
+              run: |
+                  set -e
+
+                  echo "=== Haxe ==="
+                  haxe --version
+
+                  echo ""
+                  echo "=== Haxelib ==="
+                  haxelib list
+
+                  echo ""
+                  echo "=== Xcode ==="
+                  xcodebuild -version
+
+                  echo ""
+                  echo "=== Lime ==="
+                  haxelib run lime --help || true
+
+            - name: Build iOS ARMv7
+              shell: bash
+              run: |
+                  set -e
+
+                  haxelib run lime build ios \
+                    -release \
+                    -final \
+                    -nosign \
+                    -DARCH=ARMV7
+
+            - name: Find application
+              shell: bash
+              run: |
+                  set -e
+
+                  APP=$(find . \
+                    -type d \
+                    -name "*.app" \
+                    -not -path "./.git/*" \
+                    -not -path "./Payload/*" \
+                    -print -quit)
+
+                  if [ -z "$APP" ]; then
+                    echo "ERROR: No .app found!"
+                    find . -maxdepth 7 -type d
+                    exit 1
+                  fi
+
+                  echo "APP=$APP" >> "$GITHUB_ENV"
+                  echo "Found: $APP"
+
+            - name: Verify architecture
+              shell: bash
+              run: |
+                  set -e
+
+                  EXECUTABLE=$(/usr/libexec/PlistBuddy \
+                    -c "Print CFBundleExecutable" \
+                    "$APP/Info.plist")
+
+                  echo "Executable: $EXECUTABLE"
+
+                  BINARY="$APP/$EXECUTABLE"
+
+                  lipo -info "$BINARY"
+
+                  ARCHS=$(lipo -archs "$BINARY")
+                  echo "Architectures: $ARCHS"
+
+                  if [[ " $ARCHS " != *" armv7 "* ]]; then
+                    echo "ERROR: ARMv7 missing!"
+                    exit 1
+                  fi
+
+                  if [[ " $ARCHS " == *" arm64 "* ]]; then
+                    echo "NOTE: Binary also contains ARM64."
+                  fi
+
+            - name: Verify iOS deployment
+              shell: bash
+              run: |
+                  set -e
+
+                  MINIMUM=$(/usr/libexec/PlistBuddy \
+                    -c "Print MinimumOSVersion" \
+                    "$APP/Info.plist")
+
+                  echo "Minimum iOS: $MINIMUM"
+
+                  if [ "$MINIMUM" != "5.0" ]; then
+                    echo "ERROR: Expected iOS 5.0, got $MINIMUM"
+                    exit 1
+                  fi
+
+            - name: Package unsigned IPA
+              shell: bash
+              run: |
+                  set -e
+
+                  rm -rf Payload
+                  mkdir Payload
+
+                  cp -R "$APP" Payload/
+
+                  find Payload \
+                    -type d \
+                    -name "_CodeSignature" \
+                    -prune \
+                    -exec rm -rf {} +
+
+                  find Payload \
+                    -name "embedded.mobileprovision" \
+                    -delete
+
+                  zip -qry MAX-ARMV7.ipa Payload
+
+                  echo "IPA created:"
+                  ls -lh MAX-ARMV7.ipa
+
+            - name: Upload IPA
+              uses: actions/upload-artifact@v4
+              with:
+                  name: MAX-ARMV7
+                  path: MAX-ARMV7.ipa
+                  if-no-files-found: error
+                  retention-days: 30

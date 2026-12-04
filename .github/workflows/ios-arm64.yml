@@ -67,7 +67,6 @@ jobs:
               run: |
                   haxelib install hxp --skip-dependencies
                   haxelib install format --skip-dependencies
-                  haxelib install extension-haptics --skip-dependencies
 
                   haxelib install lime --skip-dependencies
                   cd "$(haxelib libpath lime)"
