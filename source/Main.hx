@@ -1,10 +1,10 @@
+import lime.app.Application;
 import openfl.Lib;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.text.TextField;
 import openfl.text.TextFormat;
 import openfl.geom.Matrix;
-import lime.app.Application;
 
 #if desktop
 import openfl.events.KeyboardEvent;

@@ -2,7 +2,6 @@ bild/*
 dump/*
 .vscode/*
 .haxelib/
-.github/
 *.code-workspace
 vs_Community.exe
 .history
