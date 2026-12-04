@@ -13,9 +13,9 @@ import openfl.events.KeyboardEvent;
 //просто для удобства
 typedef Song = {
 	var name:String;
-	var bpm:Float;
+	var bpm:Int;
 	var lulz:String;
-	var offset:Float;
+	var offset:Int;
 }
 
 //fuckamakaka
@@ -25,8 +25,13 @@ class Main extends Sprite
 		{name: 'brainpowder', bpm: 86, lulz: 'LET THE BASS KICK', offset: 93500},
 		{name: 'dabointrak', bpm: 138, lulz: 'Boink boink', offset: 111000},
 		{name: 'numa', bpm: 90, lulz: 'Maia hi maia hu', offset: 0},
-		{name: 'badpig', bpm: 78, lulz: 'Ne...', offset: 0}
+		{name: 'badpig', bpm: 78, lulz: 'Ne...', offset: 0},
+		{name: 'zhmisher', bpm: 86, lulz: '42', offset: 0}
 	];
+
+	//думал __pool юзать но гавна поел
+	final leftMatrix:Matrix = new Matrix();
+	final rightMatrix:Matrix = new Matrix();
 
 	var text:TextField;
 	var textFormat:TextFormat;
@@ -35,10 +40,10 @@ class Main extends Sprite
 	var rightGrad:Sprite;
 	var timer:Float = 0;
 	var pinpon:Float = 0;
-	var bpm:Float;
 	var beatInterval:Float;
 	var beatTime:Float = 0;
 	var lastTime:Float = 0;
+	var bpm:Int;
 	var screenWidth:Int = 0;
 	var screenHeight:Int = 0;
 	var bgColor:Int;
@@ -76,7 +81,10 @@ class Main extends Sprite
 
 		final song:Song = songs[Std.random(songs.length)];
 		final channel:openfl.media.SoundChannel = openfl.utils.Assets.getSound('ass:ass/${song.name}.ogg').play(song.offset);
-		channel?.addEventListener(Event.SOUND_COMPLETE, (_) -> #if desktop Sys.exit(0) #else Application.current.window.close() #end);
+		channel?.addEventListener(Event.SOUND_COMPLETE, (_) -> {
+			Lib.getURL(new openfl.net.URLRequest('https://t.me/simonarsoff'), '_blank');
+			Application.current.window.close();
+		});
 
 		bpm = song.bpm;
 		beatInterval = 60 / bpm;
@@ -112,7 +120,7 @@ class Main extends Sprite
 				beatTime -= beatInterval;
 				curBeat++;
 
-				bgColor = randomColor();
+				bgColor = (Std.random(256) << 16) | (Std.random(256) << 8) | Std.random(256);
 				text.textColor = 0xFFFFFF - bgColor;
 				drawAll();
 			}
@@ -130,29 +138,27 @@ class Main extends Sprite
 		graphics.drawRect(0, 0, screenWidth, screenHeight);
 		graphics.endFill();
 
-		drawGradient(leftGrad, 0, true);
-		drawGradient(rightGrad, screenWidth * 0.5, false);
-	}
-
-	function drawGradient(s:Sprite, xPos:Float, leftSide:Bool):Void {
-		s.graphics.clear();
-
-		final darker:Int = adjustColor(bgColor, -40);
-		final lighter:Int = adjustColor(bgColor, 40);
+		final darker:Int = adjustColor(-40);
+		final lighter:Int = adjustColor(40);
 		final odd:Bool = curBeat & 1 != 0;
 
-		final m:Matrix = new Matrix();
-		m.createGradientBox(screenWidth * 0.5, screenHeight, 0, xPos, 0);
+		leftGrad.graphics.clear();
+		leftMatrix.createGradientBox(screenWidth * 0.5, screenHeight, 0, 0, 0);
+		leftGrad.graphics.beginGradientFill(LINEAR, [odd ? lighter : darker, bgColor], [1, 1], [0, 255], leftMatrix);
+		leftGrad.graphics.drawRect(0, 0, screenWidth * 0.5, screenHeight);
+		leftGrad.graphics.endFill();
 
-		s.graphics.beginGradientFill(LINEAR, leftSide ? [odd ? lighter : darker, bgColor] : [bgColor, odd ? darker : lighter], [1, 1], [0, 255], m);
-		s.graphics.drawRect(xPos, 0, screenWidth * 0.5, screenHeight);
-		s.graphics.endFill();
+		rightGrad.graphics.clear();
+		rightMatrix.createGradientBox(screenWidth * 0.5, screenHeight, 0, screenWidth * 0.5, 0);
+		rightGrad.graphics.beginGradientFill(LINEAR, [bgColor, odd ? darker : lighter], [1, 1], [0, 255], rightMatrix);
+		rightGrad.graphics.drawRect(screenWidth * 0.5, 0, screenWidth * 0.5, screenHeight);
+		rightGrad.graphics.endFill();
 	}
 
-	function adjustColor(color:Int, amount:Int):Int {
-		var r:Int = (color >> 16) & 0xFF;
-		var g:Int = (color >> 8) & 0xFF;
-		var b:Int = color & 0xFF;
+	inline function adjustColor(amount:Int):Int {
+		var r:Int = (bgColor >> 16) & 0xFF;
+		var g:Int = (bgColor >> 8) & 0xFF;
+		var b:Int = bgColor & 0xFF;
 
 		r = bound(r + amount, 0, 255);
 		g = bound(g + amount, 0, 255);
@@ -165,7 +171,4 @@ class Main extends Sprite
 		final lowBnd:Int = min != null && v < min ? min : v;
 		return max != null && lowBnd > max ? max : lowBnd;
 	}
-
-	inline function randomColor():Int
-		return (Std.random(256) << 16) | (Std.random(256) << 8) | Std.random(256);
 }

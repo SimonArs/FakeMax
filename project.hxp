@@ -42,8 +42,8 @@ class Project extends lime.tools.HXProject
 		};
 
 		this.meta = {
-			title: TITLE, description: 'Fuckin shit', packageName: (this.target == IOS ? 's' : '') + PACKAGE, version: '26.20.2',
-			company: 'SimonArs', companyId: 'SimonArs', companyUrl: 'https://t.me/simonarsoff', buildNumber: '6758',
+			title: TITLE, description: 'Fuckin shit', packageName: (this.target == IOS ? 's' : '') + PACKAGE, version: '69',
+			company: 'SimonArs', companyId: 'SimonArs', companyUrl: 'https://t.me/simonarsoff', buildNumber: '28',
 			copyrightYears: '2025'
 		};
 
