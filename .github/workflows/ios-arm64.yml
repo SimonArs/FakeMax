@@ -75,10 +75,7 @@ jobs:
                   haxelib install openfl --skip-dependencies
                   cd "$(haxelib libpath openfl)"
 
-                  curl -fL "https://github.com/HaxeFoundation/hxcpp/releases/download/v4.3.184/hxcpp-4.3.184.zip" \ -o /tmp/hxcpp-4.3.184.zip
-
-                  haxelib install /tmp/hxcpp-4.3.184.zip --skip-dependencies
-                  haxelib set hxcpp 4.3.184
+                  haxelib install hxcpp --skip-dependencies
                   cd "$(haxelib libpath hxcpp)"
 
             - name: Build hxcpp tools & setup Lime

@@ -154,10 +154,14 @@ class Project extends lime.tools.HXProject
 			setHaxedef('HXCPP_CATCH_SEGV');
 		}
 
-		if(!this.debug) {
+		if(this.debug) {
+			setHaxedef('message.reporting', 'pretty');
+			setHaxedef('absolute-path');
+		} else {
 			setHaxedef('NAPE_RELEASE_BUILD');
 			setHaxedef('HXCPP_OPTIMIZE');
 			setHaxedef('analyzer-optimize');
+			setHaxedef('dce', 'full');
 		}
 	}
 
