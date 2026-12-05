@@ -62,7 +62,7 @@ class Project extends lime.tools.HXProject
 
 		switch(this.target) {
 			case ANDROID:
-				// adaptiveIcon = new lime.tools.AdaptiveIcon('ico/android/', true);
+				adaptiveIcon = new lime.tools.AdaptiveIcon('ico/android/', true);
 
 				if(isFinal && !isDisplay) {
 					final keystoreDir:String = Path.join([Sys.getCwd(), 'keystore']);
